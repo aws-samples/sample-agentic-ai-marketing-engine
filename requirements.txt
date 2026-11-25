@@ -1,0 +1,11 @@
+boto3==1.43.89
+pydantic==2.11.7
+PyYAML==6.0.2
+rich==14.1.0
+strands-agents==1.62.0
+bedrock-agentcore==1.22.0
+pytest==9.0.3
+fastapi==0.141.1
+uvicorn==0.35.0
+requests==2.33.0
+Pillow==13.0.0

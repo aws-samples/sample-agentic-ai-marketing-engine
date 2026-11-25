@@ -1,0 +1,37 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+
+# ============================================================================
+# Your campaign brief (Lab 1) -- edit me and re-run!
+#
+# Presets: lumina-skincare | trailpeak | voltedge | city-lights-marathon
+# Or set `preset: custom` and describe your own campaign below.
+# ============================================================================
+
+preset: lumina-skincare
+
+# --- Only used when preset: custom -------------------------------------------
+custom:
+  brand_name: "Acme Widgets"
+  # Any snake_case category. One with history (consumer_electronics, food_beverage,
+  # skincare, outdoor_apparel, gaming_accessories, live_events) is used as is; a new
+  # one (pet_supplies, ...) gets context data synthesized on the first run.
+  product_category: consumer_electronics
+  description: "Smart home widget launch aimed at busy families"
+
+# --- Budget & schedule --------------------------------------------------------
+total_budget_usd: 100000        # 10000 - 500000
+duration_weeks: 8               # 2 | 4 | 8 | 12
+
+# --- Channels (pick 2-5 of: Display, Video, Search, Social, Audio, CTV) -------
+channels: [Social, Video, Search, Display]
+
+# --- Constraints the Media Buyer must respect (Track A: add your own!) ---------
+constraints:
+  max_channel_share: 0.40       # no single channel above this share of budget
+  min_video_share: 0.20         # committed video minimum (0 to disable)
+  require_retargeting: true     # forces a Search retargeting line item
+
+# --- Campaign objective --------------------------------------------------------
+objective: brand_awareness      # brand_awareness | product_launch | conversions |
+                                # retargeting | event_promotion | loyalty

@@ -19,6 +19,8 @@ reported the issue. Please try to include as much information as you can. Detail
 * Any modifications you've made relevant to the bug
 * Anything unusual about your environment or deployment
 
+Remove AWS account IDs, ARNs, access keys and any other private details from logs and screenshots before you post them.
+
 
 ## Contributing via Pull Requests
 Contributions via pull requests are much appreciated. Before sending us a pull request, please ensure that:
@@ -31,13 +33,27 @@ To send us a pull request, please:
 
 1. Fork the repository.
 2. Modify the source; please focus on the specific change you are contributing. If you also reformat all the code, it will be hard for us to focus on your change.
-3. Ensure local tests pass.
+3. Ensure local tests pass (see below).
 4. Commit to your fork using clear commit messages.
 5. Send us a pull request, answering any default questions in the pull request interface.
 6. Pay attention to any automated CI failures reported in the pull request, and stay involved in the conversation.
 
 GitHub provides additional document on [forking a repository](https://help.github.com/articles/fork-a-repo/) and
 [creating a pull request](https://help.github.com/articles/creating-a-pull-request/).
+
+### Local checks
+
+These run without AWS credentials and make no model calls:
+
+```bash
+source .venv/bin/activate
+python -m pytest -q
+python run_engine.py --offline
+cd frontend && npm ci && npm run build
+```
+
+If you change a lab guide in `docs/`, apply its edits to a fresh clone and check that the
+results it describes still hold.
 
 
 ## Finding contributions to work on

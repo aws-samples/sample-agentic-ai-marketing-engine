@@ -1,0 +1,143 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Agentic AI marketing engine sample, Lab 4: the Compliance agent
+  (agentcore/compliance/agent.py) on Amazon Bedrock AgentCore Runtime, with the execution
+  role it assumes. The deployment zip lives in an S3 bucket in your account that you create
+  and upload to before deploying this stack. See docs/lab-4-agentcore-runtime.md.
+
+Parameters:
+  CodeBucket:
+    Type: String
+    AllowedPattern: "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$"
+    Description: Name of the S3 bucket in this account that holds the deployment zip
+  CodeKey:
+    Type: String
+    Default: compliance/deployment.zip
+    AllowedPattern: "^[a-zA-Z0-9!_.*'()/-]+$"
+    Description: S3 key of the deployment zip in CodeBucket
+  RuntimeName:
+    Type: String
+    Default: marketing_engine_compliance
+    AllowedPattern: "^[a-zA-Z][a-zA-Z0-9_]{0,47}$"
+    Description: Name of the AgentCore Runtime (letters, digits and underscores)
+
+Resources:
+  # What the runtime may do: write its logs, read its own zip (only from a bucket this
+  # account owns), get its workload identity token, call Claude Sonnet 5 (the agent's
+  # MODEL_ID) and send telemetry.
+  AgentCoreExecutionPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Metadata:
+      cfn_nag:
+        rules_to_suppress:
+          - id: W13
+            reason: X-Ray telemetry and CloudWatch PutMetricData do not support resource-level permissions (PutMetricData is limited to the bedrock-agentcore namespace); the model ARNs are Region-wildcarded for global cross-Region inference
+    Properties:
+      Description: Permissions of the Compliance agent's AgentCore Runtime (logs, its code zip, Claude Sonnet 5, telemetry)
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: RuntimeLogs
+            Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+              - logs:DescribeLogStreams
+            Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/*
+          - Sid: LogGroupDiscovery
+            Effect: Allow
+            Action: logs:DescribeLogGroups
+            Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:*
+          - Sid: DeploymentZip
+            Effect: Allow
+            Action: s3:GetObject
+            Resource: !Sub arn:${AWS::Partition}:s3:::${CodeBucket}/${CodeKey}
+            Condition:
+              StringEquals:
+                s3:ResourceAccount: !Ref AWS::AccountId
+          - Sid: WorkloadIdentity
+            Effect: Allow
+            Action:
+              - bedrock-agentcore:GetWorkloadAccessToken
+              - bedrock-agentcore:GetWorkloadAccessTokenForJWT
+              - bedrock-agentcore:GetWorkloadAccessTokenForUserId
+            Resource:
+              - !Sub arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:workload-identity-directory/default
+              - !Sub arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:workload-identity-directory/default/workload-identity/${RuntimeName}-*
+          # The global inference profile can route a request to any Region, so the
+          # foundation-model ARN is Region-wildcarded.
+          - Sid: Inference
+            Effect: Allow
+            Action:
+              - bedrock:InvokeModel
+              - bedrock:InvokeModelWithResponseStream
+            Resource:
+              - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-sonnet-5
+              - !Sub arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/global.anthropic.claude-sonnet-5
+          - Sid: Telemetry
+            Effect: Allow
+            Action:
+              - xray:PutTraceSegments
+              - xray:PutTelemetryRecords
+              - xray:GetSamplingRules
+              - xray:GetSamplingTargets
+            Resource: "*"
+          - Sid: Metrics
+            Effect: Allow
+            Action: cloudwatch:PutMetricData
+            Resource: "*"
+            Condition:
+              StringEquals:
+                cloudwatch:namespace: bedrock-agentcore
+
+  AgentCoreExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Execution role of the Compliance agent's AgentCore Runtime
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: !Sub bedrock-agentcore.${AWS::URLSuffix}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:*
+      ManagedPolicyArns:
+        - !Ref AgentCoreExecutionPolicy
+
+  AgentCoreRuntime:
+    Type: AWS::BedrockAgentCore::Runtime
+    Properties:
+      AgentRuntimeName: !Ref RuntimeName
+      Description: Compliance agent of the agentic AI marketing engine sample (same rules as marketing_engine/agents/extras/compliance.py)
+      AgentRuntimeArtifact:
+        CodeConfiguration:
+          Code:
+            S3:
+              Bucket: !Ref CodeBucket
+              Prefix: !Ref CodeKey
+          Runtime: PYTHON_3_13
+          EntryPoint:
+            - agent.py
+      RoleArn: !GetAtt AgentCoreExecutionRole.Arn
+      NetworkConfiguration:
+        NetworkMode: PUBLIC
+      EnvironmentVariables:
+        MODEL_ID: global.anthropic.claude-sonnet-5
+        ENGINE_REGION: !Ref AWS::Region
+
+Outputs:
+  AgentCoreRuntimeArn:
+    Description: ARN of the runtime (record it in .agentcore.json)
+    Value: !GetAtt AgentCoreRuntime.AgentRuntimeArn
+  ExecutionRoleArn:
+    Description: Execution role the runtime assumes
+    Value: !GetAtt AgentCoreExecutionRole.Arn

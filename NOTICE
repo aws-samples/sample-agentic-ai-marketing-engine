@@ -1,0 +1,15 @@
+Agentic AI Marketing Engine on Amazon Bedrock
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This project's source code is licensed under MIT No Attribution (MIT-0). See LICENSE.
+
+Third-party components retain their own licenses. Python dependency versions are pinned in
+requirements.txt and agentcore/compliance/requirements.txt, and JavaScript dependency
+versions are recorded in frontend/package-lock.json. Their licenses and notices must be
+retained when you distribute built artifacts.
+
+Model identifiers are included as configuration only. No model weights are distributed with
+this source. The models are used through Amazon Bedrock under their providers' terms.
+
+The brands, brand guidelines, brand marks and campaign data in data/ are fictional and
+synthetic. Any resemblance to real brands is coincidental.
